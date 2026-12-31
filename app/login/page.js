@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import { Input, Button } from '@/components/ui'
@@ -34,6 +34,14 @@ export default function LoginPage() {
   const [signupLang, setSignupLang] = useState('en')
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [crewInvite, setCrewInvite] = useState(null)   // { token, businessName, inviteName, inviteEmail }
+
+  const [websiteUrl, setWebsiteUrl] = useState('') // honeypot — should stay empty
+  const signupShownAt = useRef(null)
+
+  // When the signup form first became visible (it renders null while loading).
+  useEffect(() => {
+    if (!loading && mode === 'signup' && !signupShownAt.current) signupShownAt.current = Date.now()
+  }, [loading, mode])
 
   const isEs = mode === 'signup' && signupLang === 'es'
 
@@ -102,7 +110,11 @@ export default function LoginPage() {
         if (typeof window !== 'undefined') window.localStorage.setItem('yardsync_lang', signupLang)
         // Crew invitee: no business of their own → blank business name; return to
         // /crew/join to auto-accept. Owner signup keeps its business name + dashboard.
-        await signUp(email, password, name, crewInvite ? '' : bizName, signupLang)
+        // Never tell a bot why: signup proceeds normally either way.
+        const signupFlags = []
+        if (websiteUrl.trim()) signupFlags.push('honeypot')
+        if (signupShownAt.current && Date.now() - signupShownAt.current < 3000) signupFlags.push('too_fast')
+        await signUp(email, password, name, crewInvite ? '' : bizName, signupLang, signupFlags)
         router.replace(crewInvite ? '/crew/join' : '/dashboard')
       } else {
         await resetPassword(email)
@@ -223,6 +235,21 @@ export default function LoginPage() {
           )}
           {mode === 'signup' && (
             <>
+              {/* Honeypot — same pattern as the /join intake form: off-screen for
+                  humans + assistive tech, bots fill every field they see. */}
+              <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', height: 0, width: 0, overflow: 'hidden' }}>
+                <label>
+                  Website URL
+                  <input
+                    type="text"
+                    name="website_url"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={websiteUrl}
+                    onChange={e => setWebsiteUrl(e.target.value)}
+                  />
+                </label>
+              </div>
               {/* Language toggle */}
               <div className="flex rounded-xl overflow-hidden border border-gray-200">
                 <button
