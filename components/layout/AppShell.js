@@ -142,6 +142,14 @@ export default function AppShell({ children }) {
         if (profile) {
           const status = profile.subscriptionStatus || 'none'
 
+          // Stripe-rejected: stay here so the "not active" screen below renders,
+          // instead of redirecting to /reactivate or Connect onboarding.
+          if (String(profile.stripeRequirementsDisabledReason || '').startsWith('rejected')) {
+            clearTimeout(timeoutRef.current)
+            setSubLoading(false)
+            return
+          }
+
           // Free-access model (docs/FREE_ACCESS_SPEC.md): a 'free_until_paid'
           // contractor has FULL app access with no charge — and we do NOT force
           // Stripe Connect here. They explore + build their card + add clients
