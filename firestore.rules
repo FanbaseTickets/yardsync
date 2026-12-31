@@ -34,7 +34,26 @@ service cloud.firestore {
         || (data.keys().hasAny(['assignedTeam']) && (request.auth.uid in data.assignedTeam));
     }
     match /users/{uid} {
-      allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      // Written only by the server (admin via firestoreRest).
+      function serverOnlyFields() {
+        return ['stripeAccountId', 'payoutHold', 'riskFlags', 'riskFlaggedAt',
+                'stripeChargesEnabled', 'stripePayoutsEnabled', 'stripeCardPaymentsActive',
+                'stripeRequirementsCurrentlyDue', 'stripeRequirementsEventuallyDue',
+                'stripeRequirementsPastDue', 'stripeRequirementsDisabledReason',
+                'stripeRequirementsUpdatedAt'];
+      }
+      allow read:   if isAdmin() || isOwner(uid);
+      allow create: if isAdmin() || (isOwner(uid)
+                         && !request.resource.data.keys().hasAny(serverOnlyFields()));
+      // signupFlags is set by the signup form, then locked.
+      allow update: if isAdmin() || (isOwner(uid)
+                         && !request.resource.data.diff(resource.data).affectedKeys()
+                              .hasAny(serverOnlyFields().concat(['signupFlags'])));
+      allow delete: if isAdmin();
+    }
+    match /bankFingerprints/{fingerprint} {
+      // Which uids share a payout bank account. Server-only, never client-readable.
+      allow read, write: if isAdmin();
     }
     match /subscriptions/{uid} {
       allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);

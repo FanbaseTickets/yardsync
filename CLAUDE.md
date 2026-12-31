@@ -133,7 +133,7 @@ All 6 `NEXT_PUBLIC_FIREBASE_*` env vars plus `FIREBASE_ADMIN_PASSWORD` are split
 
 ### Fraud hardening (2026-12-31)
 - [x] Connect routes authenticated + idempotent, payout hold on new accounts, risk flags, signup honeypot, Terms clause, rejected-account screen
-- [ ] Deploy the matching Firestore rules to prod, with Jay's go-ahead, after the PR is live, then commit `firestore.rules` (local memory note `project-fraud-hardening-rules`). Already on `yardsync-dev`. `shared_bank` is inactive in prod until then.
+- [x] Matching Firestore rules deployed to dev and prod (2026-12-31, after PR #67 went live). Server-only fields on `users` can't be written by the client: add any new one to `serverOnlyFields()` in `firestore.rules`.
 - [x] Preview checks: `shared_bank` on two accounts, real alerts, admin Release + Keep held (done 2026-12-31)
 
 - [x] ~~Landing page: add Early Adopter deadline + clarify "FREE" → "$0"~~ (done 2026-04-13)
