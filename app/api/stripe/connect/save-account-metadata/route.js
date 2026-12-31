@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getDocument } from '@/lib/firestoreRest'
+import { authorizeConnectCaller } from '@/lib/connectAuth'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-02-25.clover' })
 
@@ -26,13 +27,10 @@ async function getUserWithSubscription(uid, maxAttempts = 5) {
 
 export async function POST(req) {
   try {
-    const body = await req.json()
-    console.log('[save-account-metadata] called, body:', JSON.stringify(body))
-
-    const { uid } = body
-    if (!uid) {
-      return NextResponse.json({ error: 'Missing uid' }, { status: 400 })
-    }
+    const { uid: bodyUid } = await req.json().catch(() => ({}))
+    const auth = await authorizeConnectCaller(req, bodyUid)
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status })
+    const { uid } = auth
 
     const userDoc = await getUserWithSubscription(uid)
     console.log('[save-account-metadata] User doc found:', !!userDoc, 'fields:', Object.keys(userDoc?.data || {}))
@@ -67,7 +65,7 @@ export async function POST(req) {
   } catch (err) {
     console.error('[save-account-metadata] error:', err.message, err.stack)
     return NextResponse.json(
-      { error: err.message || 'Internal server error' },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }
