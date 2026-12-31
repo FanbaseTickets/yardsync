@@ -10,7 +10,7 @@ import { getGardenerProfile, saveGardenerProfile } from '@/lib/db'
 import { Leaf } from 'lucide-react'
 
 export default function AppShell({ children }) {
-  const { user, loading, signingUp, refreshProfile, profile } = useAuth()
+  const { user, loading, signingUp, refreshProfile, profile, signOut } = useAuth()
   const { lang } = useLang()
   const router = useRouter()
   const pathname = usePathname()
@@ -263,6 +263,23 @@ export default function AppShell({ children }) {
   }
 
   if (!user) return null
+
+  // Stripe rejected this account (fraud, ToS, etc.). Neutral on purpose.
+  if (String(profile?.stripeRequirementsDisabledReason || '').startsWith('rejected')) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-gray-50 px-6 text-center">
+        <p className="text-[15px] text-gray-700">
+          {lang === 'es'
+            ? 'Esta cuenta no está activa. Escribe a support@yardsyncapp.com.'
+            : 'This account is not active. Contact support@yardsyncapp.com.'}
+        </p>
+        <button type="button" onClick={signOut} className="mt-5 text-[13px] text-brand-600 font-medium hover:underline">
+          {lang === 'es' ? 'Cerrar sesión' : 'Sign out'}
+        </button>
+      </div>
+    )
+  }
+
   if (subStatus !== 'active' && subStatus !== 'canceling') return null
 
   return (
