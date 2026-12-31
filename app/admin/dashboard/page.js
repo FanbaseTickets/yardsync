@@ -466,6 +466,9 @@ export default function AdminDashboard() {
             blocked payouts only when their money stops flowing. */}
         <StripeRequirementsWidget gardeners={gardeners} user={user} />
 
+        {/* New connected accounts whose payouts wait for a review */}
+        <PayoutHoldWidget gardeners={gardeners} user={user} onChanged={loadData} />
+
         {/* Pending Pro Setups — alert widget */}
         {(() => {
           const pending = gardeners.filter(g => g.setupFeePaid && !g.setupContacted)
@@ -1205,6 +1208,107 @@ function StripeRequirementsWidget({ gardeners, user }) {
                 +{flagged.length - 10} more — full list in the contractor table below
               </p>
             )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Held = new connected account, payouts on a manual schedule until released.
+// Accounts flagged at signup are listed too: they can't start Connect, so they
+// never get a hold and would otherwise be invisible here.
+function PayoutHoldWidget({ gardeners, user, onChanged }) {
+  const [busyUid, setBusyUid] = useState(null)
+
+  const flagsOf = g => [...(g.riskFlags || []), ...(g.signupFlags || [])]
+  const rows = gardeners
+    .filter(g => g.payoutHold?.status === 'held' || (!g.payoutHold && g.signupFlags?.length > 0))
+    .sort((a, b) => flagsOf(b).length - flagsOf(a).length)
+
+  if (rows.length === 0) return null
+  const anyFlagged = rows.some(g => flagsOf(g).length > 0)
+
+  async function handleAction(g, action) {
+    const flags = flagsOf(g)
+    if (action === 'release' && flags.length > 0
+      && !window.confirm(`${g.businessName || g.name || g.email} has risk flags: ${flags.join(', ')}. Release payouts anyway?`)) return
+    setBusyUid(g.id)
+    try {
+      const idToken = await user.getIdToken()
+      const res = await fetch('/api/admin/payout-hold', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+        body:    JSON.stringify({ uid: g.id, action }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Update failed')
+      toast.success(action === 'release' ? 'Payouts released (daily schedule)' : 'Payouts kept on hold')
+      await onChanged()
+    } catch (err) {
+      toast.error(err.message || 'Update failed')
+    } finally {
+      setBusyUid(null)
+    }
+  }
+
+  return (
+    <div className={`border rounded-2xl p-5 ${anyFlagged ? 'bg-red-500/10 border-red-500/30' : 'bg-amber-500/10 border-amber-500/30'}`}>
+      <div className="flex items-start gap-4">
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${anyFlagged ? 'bg-red-500/20' : 'bg-amber-500/20'}`}>
+          <Shield size={22} className={anyFlagged ? 'text-red-400' : 'text-amber-400'} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`text-[16px] font-bold ${anyFlagged ? 'text-red-300' : 'text-amber-300'}`}>
+            Payouts on hold ({rows.length})
+          </p>
+          <p className="text-[12px] text-gray-400 mt-1">
+            New accounts can take payments, but nothing pays out until you release them.
+          </p>
+          <div className="mt-3 space-y-1.5">
+            {rows.map(g => {
+              const flags     = flagsOf(g)
+              const paid      = g.allInvoices.filter(inv => inv.status === 'paid')
+              const paidTotal = paid.reduce((s, inv) => s + (inv.totalCents || 0), 0)
+              const signedUp  = g.freeUntilPaidSince || g.termsAcceptedAt
+              return (
+                <div
+                  key={g.id}
+                  className={`flex items-center justify-between gap-3 flex-wrap border rounded-lg px-3 py-2 ${flags.length > 0 ? 'bg-red-500/10 border-red-500/40' : 'bg-amber-500/5 border-amber-500/20'}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold text-white truncate">{g.businessName || g.name || 'Unknown'}</p>
+                    <p className="text-[11px] text-gray-400 truncate">{g.email || g.id}</p>
+                    <p className="text-[11px] text-gray-400">
+                      Signed up {signedUp ? format(new Date(signedUp), 'MMM d, yyyy') : 'unknown'} · {g.invoiceCount} invoice{g.invoiceCount === 1 ? '' : 's'} · {formatCents(paidTotal)} paid
+                    </p>
+                    {flags.length > 0 && (
+                      <p className="text-[11px] text-red-300 font-semibold mt-0.5">{flags.join(', ')}</p>
+                    )}
+                  </div>
+                  {g.payoutHold ? (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => handleAction(g, 'release')}
+                        disabled={busyUid === g.id}
+                        className="text-[12px] bg-brand-600 hover:bg-brand-500 text-white font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        Release
+                      </button>
+                      <button
+                        onClick={() => handleAction(g, 'keep')}
+                        disabled={busyUid === g.id}
+                        className="text-[12px] bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        Keep held
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-gray-400 flex-shrink-0">No Stripe account</span>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

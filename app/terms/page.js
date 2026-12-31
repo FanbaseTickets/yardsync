@@ -26,7 +26,7 @@ export default function TermsPage() {
           {es ? '🇺🇸 English' : '🇲🇽 Español'}
         </button>
       </div>
-      <p className="text-sm text-gray-500 mb-4">{es ? 'Última actualización: 5 de julio de 2026' : 'Last updated: July 5, 2026'}</p>
+      <p className="text-sm text-gray-500 mb-4">{es ? 'Última actualización: 31 de diciembre de 2026' : 'Last updated: December 31, 2026'}</p>
 
       {es && (
         <p className="text-[12px] text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-8">
@@ -117,6 +117,10 @@ export default function TermsPage() {
           <p className="mt-2">{es
             ? 'Las tarifas de procesamiento propias de Stripe se cobran directamente sobre cada pago y corren por cuenta de la cuenta conectada del proveedor, de forma separada y adicional a la tarifa de aplicación del 5.5%.'
             : 'Stripe’s own processing fees are charged by Stripe directly against each payment and are borne by the service provider’s connected account, separate from and in addition to the 5.5% application fee.'}</p>
+          {/* PENDING LEGAL REVIEW (added 2026-12-31): payout holds / risk review */}
+          <p className="mt-2">{es
+            ? <><strong>Retención de depósitos y revisión de cuentas.</strong> JNew Technologies puede revisar cualquier cuenta por motivos de fraude y riesgo, y puede demorar o retener los depósitos a una cuenta conectada, incluido el primer depósito de una cuenta nueva, mientras se realiza la revisión.</>
+            : <><strong>Payout holds and account review.</strong> JNew Technologies may review any account for fraud and risk, and may delay or hold payouts to a connected account, including the first payout on a new account, while a review is in progress.</>}</p>
           {/* PENDING LEGAL REVIEW (added 2026-06-30): tax reporting / 1099-K responsibility — draft language, counsel to confirm issuer + threshold framing. */}
           <p className="mt-2">{es
             ? <><strong>Impuestos y reportes fiscales (1099-K).</strong> Debido a que el proveedor de servicio es el comerciante registrado y los pagos se depositan en su cuenta de Stripe conectada, el proveedor es el único responsable de todos los impuestos sobre sus ingresos y de sus propios reportes fiscales. Cualquier formulario de impuestos correspondiente (como un Formulario 1099-K del IRS, cuando se alcanzan los umbrales de reporte aplicables) es emitido por Stripe al proveedor de servicio con base en los pagos liquidados en su cuenta conectada; YardSync no emite formularios 1099-K a los proveedores ni a sus clientes, y no es responsable de determinar la obligación fiscal del proveedor. Los umbrales de reporte los fija la ley y pueden cambiar. YardSync no brinda asesoría fiscal; consulte a un profesional de impuestos.</>

@@ -3,6 +3,20 @@
 > Single source of truth, highest priority → lowest. Status live in production. Detailed specs live in `docs/QA_PUNCH_LIST.md` (bugs), `ROADMAP.md` (phases), and the Claude memory store (feature ideas).
 > Last updated: 2026-06-20.
 
+## Fraud hardening (2026-12-31)
+
+Context: two fraudulent Connect signups in Aug 2026, both rejected in Stripe on 2026-12-31.
+
+- [x] Connect routes require a Firebase ID token matching `uid`; `create-account` is idempotent
+- [x] New connected accounts start on a manual payout schedule (`payoutHold.status: 'held'`); admin alert on first payment; Release / Keep held in the admin dashboard
+- [x] Risk flags: `name_mismatch`, `stripe_rejected`, `stripe_review` (webhook), `no_activity_onboarded` (daily, inside `/api/cron/health`)
+- [x] Signup honeypot (`honeypot` blocks Connect; `too_fast` is shown for review only)
+- [x] Terms section 5 payout-hold clause (pending legal review); neutral screen for rejected accounts
+- [x] `shared_bank` flag: verified on dev; inactive in prod until the rules below are deployed
+- [ ] Deploy the matching Firestore rules to prod after the fraud-hardening PR is live (already on dev; text is in the local memory note)
+- [x] Verified on Preview: `shared_bank` on two accounts, real alerts, Release + Keep held
+- [ ] Check live-mode Instant Payouts settings for connected accounts in Stripe (in test mode, a held account has no payout button)
+
 ## TIER 1 — Pre-launch polish (finish before scaling outreach)
 
 | # | Item | Status |

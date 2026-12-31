@@ -1967,6 +1967,13 @@ export default function SettingsPage() {
                     </p>
                   </div>
                 )}
+                {(!profile?.stripeAccountId || profile?.payoutHold?.status === 'held') && (
+                  <p className="text-[12px] text-gray-500 mt-3">
+                    {lang === 'es'
+                      ? 'Cuentas nuevas: tu primer depósito se libera después de una revisión rápida, normalmente en 1 día hábil.'
+                      : 'New accounts: your first payout is released after a quick review, usually within 1 business day.'}
+                  </p>
+                )}
               </Card>
             </section>
           )}

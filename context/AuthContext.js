@@ -12,6 +12,7 @@ import {
 } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 import { getGardenerProfile, saveGardenerProfile } from '@/lib/db'
+import { DEFAULT_BASE_PACKAGES } from '@/lib/defaultPackages'
 
 const AuthContext = createContext(null)
 
@@ -48,7 +49,7 @@ export function AuthProvider({ children }) {
     return await signInWithEmailAndPassword(auth, email, password)
   }
 
-  async function signUp(email, password, name, businessName, language) {
+  async function signUp(email, password, name, businessName, language, signupFlags = []) {
     signingUpRef.current = true
     const cred = await createUserWithEmailAndPassword(auth, email, password)
     const profileData = {
@@ -73,11 +74,10 @@ export function AuthProvider({ children }) {
       // terms in ToS Section 5.
       termsAcceptedAt: new Date().toISOString(),
       termsVersion:    '2026-06-22',
-      basePackages: {
-        monthly:   { label: 'Monthly',   visits: 2,  basePriceCents: 6500  },
-        quarterly: { label: 'Quarterly', visits: 6,  basePriceCents: 18500 },
-        annual:    { label: 'Annual',    visits: 24, basePriceCents: 72000 },
-      },
+      // Bot signals from the signup form. Signup still succeeds; the server
+      // refuses Connect onboarding for 'honeypot' (lib/connectAuth.js).
+      ...(signupFlags.length > 0 ? { signupFlags } : {}),
+      basePackages: DEFAULT_BASE_PACKAGES,
       smsTemplate:   'Hi {name}! Your yard service is scheduled for {date} at {time}. See you then! Reply STOP to opt out. – {business}',
       smsTemplateEs: '¡Hola {name}! Su servicio de jardín está programado para {date} a las {time}. ¡Hasta pronto! Responda STOP para cancelar. – {business}',
     }
@@ -133,11 +133,7 @@ export function AuthProvider({ children }) {
         termsVersion:    '2026-06-22',
         // Seed the same default packages the email-signup path sets, so a
         // Google-signup contractor isn't left without packages in the picker.
-        basePackages: {
-          monthly:   { label: 'Monthly',   visits: 2,  basePriceCents: 6500  },
-          quarterly: { label: 'Quarterly', visits: 6,  basePriceCents: 18500 },
-          annual:    { label: 'Annual',    visits: 24, basePriceCents: 72000 },
-        },
+        basePackages: DEFAULT_BASE_PACKAGES,
         smsTemplate:   'Hi {name}! Your yard service is scheduled for {date} at {time}. See you then! Reply STOP to opt out. – {business}',
         smsTemplateEs: '¡Hola {name}! Su servicio de jardín está programado para {date} a las {time}. ¡Hasta pronto! Responda STOP para cancelar. – {business}',
       }

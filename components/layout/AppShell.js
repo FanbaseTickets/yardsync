@@ -10,7 +10,7 @@ import { getGardenerProfile, saveGardenerProfile } from '@/lib/db'
 import { Leaf } from 'lucide-react'
 
 export default function AppShell({ children }) {
-  const { user, loading, signingUp, refreshProfile, profile } = useAuth()
+  const { user, loading, signingUp, refreshProfile, profile, signOut } = useAuth()
   const { lang } = useLang()
   const router = useRouter()
   const pathname = usePathname()
@@ -142,6 +142,14 @@ export default function AppShell({ children }) {
         if (profile) {
           const status = profile.subscriptionStatus || 'none'
 
+          // Stripe-rejected: stay here so the "not active" screen below renders,
+          // instead of redirecting to /reactivate or Connect onboarding.
+          if (String(profile.stripeRequirementsDisabledReason || '').startsWith('rejected')) {
+            clearTimeout(timeoutRef.current)
+            setSubLoading(false)
+            return
+          }
+
           // Free-access model (docs/FREE_ACCESS_SPEC.md): a 'free_until_paid'
           // contractor has FULL app access with no charge — and we do NOT force
           // Stripe Connect here. They explore + build their card + add clients
@@ -263,6 +271,23 @@ export default function AppShell({ children }) {
   }
 
   if (!user) return null
+
+  // Stripe rejected this account (fraud, ToS, etc.). Neutral on purpose.
+  if (String(profile?.stripeRequirementsDisabledReason || '').startsWith('rejected')) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-gray-50 px-6 text-center">
+        <p className="text-[15px] text-gray-700">
+          {lang === 'es'
+            ? 'Esta cuenta no está activa. Escribe a support@yardsyncapp.com.'
+            : 'This account is not active. Contact support@yardsyncapp.com.'}
+        </p>
+        <button type="button" onClick={signOut} className="mt-5 text-[13px] text-brand-600 font-medium hover:underline">
+          {lang === 'es' ? 'Cerrar sesión' : 'Sign out'}
+        </button>
+      </div>
+    )
+  }
+
   if (subStatus !== 'active' && subStatus !== 'canceling') return null
 
   return (

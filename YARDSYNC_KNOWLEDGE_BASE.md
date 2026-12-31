@@ -2,7 +2,7 @@
 
 > **Purpose:** Complete institutional memory for the YardSync project.
 > Read this file once at the start of a session to be fully briefed.
-> Updated: 2026-06-18 (end of session — LIVE E2E test + 5-PR cleanup sweep + Stripe Connect account.updated webhook live).
+> Updated: 2026-12-31 (fraud hardening). Previous: 2026-06-18 (end of session — LIVE E2E test + 5-PR cleanup sweep + Stripe Connect account.updated webhook live).
 >
 > **For Claude:** When the user says "get up to speed" or "read the knowledge base",
 > read this file. Do NOT re-explore the codebase — this file IS the exploration.
@@ -564,6 +564,14 @@ Pre-launch dogfooding via Chrome Claude. **YardSync has zero real customers; Mar
 - **Phase B (asset generation) + i18n consolidation deferred** to follow-up PRs after this one merges. `lib/cardTemplate.js` will codify a framework-neutral composition spec that both the digital card and the print/social generator read, so the hero is pixel-consistent across all formats.
 
 ---
+
+### 2026-12-31 — Fraud hardening
+Two outside signups in Aug 2026 finished Connect onboarding with no real use; Jay rejected both in Stripe on 2026-12-31. What changed:
+- **Connect routes** (`create-account`, `account-session`, `save-account-metadata`) go through `lib/connectAuth.js` (401 no token, 403 wrong uid). `create-account` reuses an existing account, writes `stripeAccountId` server-side and stamps `metadata.firebaseUid` on the Stripe account.
+- **Payout hold:** new Express accounts are created with payout interval `manual`. `payouts_enabled` stays true, so the Verified badge is unaffected. Released via `/api/admin/payout-hold`.
+- **Risk flags** in `lib/riskFlags.js`, sticky, review-only. `name_mismatch` retrieves the account from the API: the `account.updated` payload leaves out the person's name for Express accounts.
+- **Admin alerts** go through `lib/adminAlert.js` (SMS + email).
+- **`firestoreRest` is a normal Firebase user, not an admin SDK.** Any new collection needs a rule or the server gets a 403. `bankFingerprints` (for `shared_bank`) has one on dev; prod gets it after the PR is live.
 
 ## 10. Deployment Breakers (Historical)
 

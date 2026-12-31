@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { listCollection } from '@/lib/firestoreRest'
+import { sweepInactiveOnboarded } from '@/lib/riskFlags'
 
 /**
- * Weekly health check (runs Mondays 14:00 UTC per vercel.json).
+ * Daily health check (runs 14:00 UTC per vercel.json). Also runs the daily risk
+ * sweep (lib/riskFlags.js), which never affects the health status.
  *
  * Verifies every external service YardSync depends on is reachable and that
  * every critical env var is set. On any failure, sends an admin SMS via the
@@ -160,6 +162,13 @@ export async function GET(request) {
     status,
     checks,
     timestamp: new Date().toISOString(),
+  }
+
+  try {
+    result.riskSweep = await sweepInactiveOnboarded(request)
+  } catch (err) {
+    console.error('[health] risk sweep failed (non-fatal):', err.message)
+    result.riskSweep = `error: ${err.message}`
   }
 
   console.log(`[HEALTH] ${status.toUpperCase()}`, JSON.stringify(result, null, 2))

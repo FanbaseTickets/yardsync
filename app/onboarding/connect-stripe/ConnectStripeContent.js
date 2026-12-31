@@ -13,6 +13,7 @@ export default function ConnectStripeContent() {
   const router = useRouter()
   const [stripeConnectInstance, setStripeConnectInstance] = useState(null)
   const [confirmed, setConfirmed] = useState(false)   // nothing is provisioned until this is true
+  const [setupError, setSetupError] = useState(false)
   const initedRef = useRef(false)
 
   // A scoped crew member converting into their own business — show the extra
@@ -37,30 +38,35 @@ export default function ConnectStripeContent() {
   // backing out is a true no-op (no Stripe account, no stripeAccountId write). ──
   useEffect(() => {
     if (!confirmed || !user || initedRef.current) return
-    initedRef.current = true   // create-account is not idempotent — at most once
+    initedRef.current = true
+    setSetupError(false)
 
     const init = async () => {
       try {
+        // The server writes stripeAccountId to the user doc and returns the
+        // existing account if there already is one.
         const res = await fetch('/api/stripe/connect/create-account', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${await user.getIdToken()}`,
+          },
           body: JSON.stringify({ uid: user.uid }),
         })
-        const { accountId } = await res.json()
-
-        await updateDoc(doc(db, 'users', user.uid), {
-          stripeAccountId: accountId,
-          stripeAccountStatus: 'pending',
-        })
+        if (!res.ok) throw new Error(`create-account returned ${res.status}`)
 
         const instance = loadConnectAndInitialize({
           publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
           fetchClientSecret: async () => {
             const sessionRes = await fetch('/api/stripe/connect/account-session', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ stripeAccountId: accountId }),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${await user.getIdToken()}`,
+              },
+              body: JSON.stringify({ uid: user.uid }),
             })
+            if (!sessionRes.ok) throw new Error(`account-session returned ${sessionRes.status}`)
             const data = await sessionRes.json()
             return data.clientSecret
           },
@@ -69,6 +75,8 @@ export default function ConnectStripeContent() {
       } catch (err) {
         console.error('Stripe Connect init error:', err)
         initedRef.current = false   // allow a retry on failure
+        setSetupError(true)
+        setConfirmed(false)
       }
     }
     init()
@@ -79,11 +87,11 @@ export default function ConnectStripeContent() {
       stripeAccountStatus: 'complete',
       paymentPath: 'stripe',
     })
-    fetch('/api/stripe/connect/save-account-metadata', {
+    user.getIdToken().then(idToken => fetch('/api/stripe/connect/save-account-metadata', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
       body: JSON.stringify({ uid: user.uid }),
-    }).catch(err => console.error('Save metadata failed (non-fatal):', err))
+    })).catch(err => console.error('Save metadata failed (non-fatal):', err))
     router.push('/dashboard?connected=true')
   }
 
@@ -154,6 +162,12 @@ export default function ConnectStripeContent() {
         {/* Pre-confirm: a deliberate action gates ALL provisioning. */}
         {!confirmed ? (
           <div>
+            {setupError && (
+              <p role="alert" style={{ fontSize: '13px', color: '#B42318', margin: '0 0 12px', lineHeight: 1.5, textAlign: 'center' }}>
+                We couldn&apos;t start payment setup. Please try again, or contact support@yardsyncapp.com.<br />
+                No pudimos iniciar la configuración de pagos. Inténtalo de nuevo o escribe a support@yardsyncapp.com.
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setConfirmed(true)}
