@@ -1,7 +1,7 @@
 # YardSync — Project Brief for Claude
 
 > This file is auto-loaded at the start of every Claude Code session.
-> Keep it current. Last updated: 2026-06-20 (LIVE in production. Massive QA + Settings day — PRs #21–#28 merged: full QA hardening series (payments `on_behalf_of` fix, invoice auth/validation/double-send guard, strict NANP phone, trust-state webhook increment, recurring/double-booking guards, intake validation + contractor email/SMS lead notification, Accept-lead-requires-package, schedule start-date field, dashboard fix, honest SMS toasts, walk-in price polish); INFRA-1 permanent `dev` webhook alias; Settings tab refactor (Profile·Card·SMS·Billing + ?tab=) + Card/SMS/Billing polish; Profile overhaul (headshot upload, images-at-top, unified edit/lock + greying all tabs, logo/headshot casing fix); Firebase config trim (storageBucket stray-tab defense); free-estimate badge. PR #29 (landing "free digital business card" pitch + Terms/Privacy audit) merging at EOD. **Workflow changed: all work now on the permanent `dev` branch → PR `dev`→`main` → merge. Test Stripe webhook points at the stable `dev` Vercel alias (INFRA-1). Read the `session-pickup-latest` memory first each session.** Next: Tier 2 in docs/BACKLOG.md.).
+> Keep it current. Last updated: 2026-12-31 (fraud hardening; see Roadmap). Previous: 2026-06-20 (LIVE in production. Massive QA + Settings day — PRs #21–#28 merged: full QA hardening series (payments `on_behalf_of` fix, invoice auth/validation/double-send guard, strict NANP phone, trust-state webhook increment, recurring/double-booking guards, intake validation + contractor email/SMS lead notification, Accept-lead-requires-package, schedule start-date field, dashboard fix, honest SMS toasts, walk-in price polish); INFRA-1 permanent `dev` webhook alias; Settings tab refactor (Profile·Card·SMS·Billing + ?tab=) + Card/SMS/Billing polish; Profile overhaul (headshot upload, images-at-top, unified edit/lock + greying all tabs, logo/headshot casing fix); Firebase config trim (storageBucket stray-tab defense); free-estimate badge. PR #29 (landing "free digital business card" pitch + Terms/Privacy audit) merging at EOD. **Workflow changed: all work now on the permanent `dev` branch → PR `dev`→`main` → merge. Test Stripe webhook points at the stable `dev` Vercel alias (INFRA-1). Read the `session-pickup-latest` memory first each session.** Next: Tier 2 in docs/BACKLOG.md.).
 >
 > **Session startup:** When the user says "get up to speed", read `YARDSYNC_KNOWLEDGE_BASE.md`
 > in the project root. That single file contains the full project history, architecture,
@@ -130,6 +130,11 @@ All 6 `NEXT_PUBLIC_FIREBASE_*` env vars plus `FIREBASE_ADMIN_PASSWORD` are split
 - Don't change Firestore security rules without explicit permission
 
 ## Roadmap / Next Session
+
+### Fraud hardening (2026-12-31)
+- [x] Connect routes authenticated + idempotent, payout hold on new accounts, risk flags, signup honeypot, Terms clause, rejected-account screen
+- [ ] Approve + deploy the proposed Firestore rules (local memory note `project-fraud-hardening-rules`). `shared_bank` is inactive until then. Prod rules go out only after the PR is live.
+- [ ] Finish the Preview checks listed there (two onboarded accounts sharing a bank, real alerts, Release button)
 
 - [x] ~~Landing page: add Early Adopter deadline + clarify "FREE" → "$0"~~ (done 2026-04-13)
 - [x] ~~Fix AppShell Connect gate + clean poisoned stripeAccountStatus~~ (done 2026-04-14)
