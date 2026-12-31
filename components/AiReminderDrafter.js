@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Sparkles, Send, Copy, Check } from 'lucide-react'
 import { Card, Button, Input } from '@/components/ui'
+import { postAuthed } from '@/lib/postAuthed'
 
 function tomorrowYmd() {
   const d = new Date()
@@ -112,10 +113,7 @@ export default function AiReminderDrafter({ client, contractorName, businessName
     setDrafting(true)
     setCopied(false)
     try {
-      const res = await fetch('/api/ai/draft-message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const res = await postAuthed('/api/ai/draft-message', {
           clientName: client.name,
           appointmentDate: ymdToIso(date),
           appointmentTime: time.trim(),
@@ -124,8 +122,7 @@ export default function AiReminderDrafter({ client, contractorName, businessName
           contractorName: signOffName || 'Your contractor',
           businessName: signOffName || 'Your contractor',
           additionalNotes: notes.trim() || undefined,
-        }),
-      })
+        })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data?.error || t.draftFailed)
       setDraft(data.draft || '')
@@ -142,17 +139,13 @@ export default function AiReminderDrafter({ client, contractorName, businessName
     try {
       // TODO(v2): when this drafter is reached from a scheduled appointment,
       // pass scheduleId so /api/twilio/send appends the calendar link.
-      const res = await fetch('/api/twilio/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const res = await postAuthed('/api/twilio/send', {
           clientId:    client?.id || null,
           clientPhone: client.phone,
           message:     draft.trim(),
           language,
           gardenerUid,
-        }),
-      })
+        })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data?.error || 'SMS failed')
       toast.success(`${t.smsSent} ✓`)

@@ -101,10 +101,8 @@ api/stripe/checkout/          — POST: Create Stripe Checkout session (sub + op
 api/stripe/connect/           — 4 routes for Stripe Connect Express onboarding
 api/stripe/invoice/           — POST: Create PaymentIntent + write invoice to Firestore (server-side)
 api/stripe/pay/details/       — GET: Public payment intent details for pay page
-api/stripe/payment-method/    — POST/DELETE: Manage saved payment methods
 api/stripe/reactivate-subscription/ — POST: Reactivate canceled subscription
 api/stripe/session/           — GET: Retrieve Stripe session
-api/stripe/setup-intent/      — POST: Create SetupIntent for saving cards
 api/stripe/upgrade/           — POST: Upgrade monthly → annual
 api/stripe/webhook/           — POST: All Stripe webhook handlers (signature verified)
 api/twilio/send/              — POST: Send SMS via Twilio

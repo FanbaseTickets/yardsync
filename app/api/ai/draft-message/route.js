@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server'
 import { validateInput, draftMessage } from '@/lib/aiDraft'
+import { verifyCallerUid } from '@/lib/crew'
 
 export const runtime = 'nodejs'
 
 export async function POST(request) {
+  if (!(await verifyCallerUid(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   let body
   try {
     body = await request.json()

@@ -7,6 +7,7 @@ import { useLang } from '@/context/LangContext'
 import { doc, setDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { getClients, getInvoices } from '@/lib/db'
+import { postAuthed } from '@/lib/postAuthed'
 import { Check, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -48,15 +49,11 @@ export default function ReactivateContent() {
     if (!user) return
     setLoading(true)
     try {
-      const res = await fetch('/api/stripe/reactivate-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const res = await postAuthed('/api/stripe/reactivate-subscription', {
           stripeSubscriptionId: profile?.stripeSubscriptionId,
           stripeCustomerId: profile?.stripeCustomerId,
           plan: selectedPlan,
-        }),
-      })
+        })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
 

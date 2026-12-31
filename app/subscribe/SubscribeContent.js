@@ -9,6 +9,7 @@ import { useLang } from '@/context/LangContext'
 import { t } from '@/lib/i18n'
 import { doc, setDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { postAuthed } from '@/lib/postAuthed'
 import { Check, Zap, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -46,7 +47,9 @@ function SubscribeInner() {
       setRedirecting(true)
       ;(async () => {
         try {
-          const res  = await fetch(`/api/stripe/session?sessionId=${sessionId}`)
+          const res  = await fetch(`/api/stripe/session?sessionId=${sessionId}`, {
+            headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+          })
           const data = await res.json()
           if (data.customerId && data.subscriptionId) {
             await setDoc(doc(db, 'users', user.uid), {
@@ -77,16 +80,10 @@ function SubscribeInner() {
         ? process.env.NEXT_PUBLIC_STRIPE_PRICE_ANNUAL
         : process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY
 
-      const res = await fetch('/api/stripe/checkout', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
+      const res = await postAuthed('/api/stripe/checkout', {
           priceId,
           setupFee,
-          gardenerUid:   user.uid,
-          gardenerEmail: user.email,
-        }),
-      })
+        })
 
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)

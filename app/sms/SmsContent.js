@@ -13,6 +13,7 @@ import { getSchedulesFromToday } from '@/lib/db'
 import { MessageSquare, CheckCircle2, Clock, Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { normalizeEsTemplate } from '@/lib/smsTemplate'
+import { postAuthed } from '@/lib/postAuthed'
 
 import { fmt as format } from '@/lib/date'
 import { formatDateLocalized, formatDateForSMS } from '@/lib/i18n'
@@ -164,11 +165,7 @@ async function loadData() {
       }
       console.log('SmsContent — sending SMS with:', { scheduleId: smsPayload.scheduleId, clientId: smsPayload.clientId })
 
-      const res = await fetch('/api/twilio/send', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(smsPayload),
-      })
+      const res = await postAuthed('/api/twilio/send', smsPayload)
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
         throw new Error(data.error || 'SMS failed')

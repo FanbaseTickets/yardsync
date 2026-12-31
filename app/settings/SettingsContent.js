@@ -20,6 +20,7 @@ import { startCardCapture } from '@/lib/cardCapture'
 import { pushSupported, isPushEnabled, enablePush, disablePush } from '@/lib/pushClient'
 import { saveGardenerProfile, getGardenerProfile, getInvoices, getTeamMemberships } from '@/lib/db'
 import { formatCents } from '@/lib/fee'
+import { postAuthed } from '@/lib/postAuthed'
 import { Bell, Globe, User, Clock, CreditCard, Link2, CheckCircle2, ArrowUpCircle, TrendingUp, Lock, Zap, LogOut, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -385,11 +386,7 @@ export default function SettingsPage() {
       // Attempt upgrade with auto-retry on 422
       for (let attempt = 0; attempt < 3; attempt++) {
         console.log(`upgrade step 4 — calling API (attempt ${attempt + 1}/3)`)
-        const res = await fetch('/api/stripe/upgrade', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ stripeSubscriptionId: subId, gardenerUid: user.uid }),
-        })
+        const res = await postAuthed('/api/stripe/upgrade', { stripeSubscriptionId: subId, gardenerUid: user.uid })
         const data = await res.json()
         console.log('upgrade step 5 — API response', { status: res.status, data })
 
@@ -430,11 +427,7 @@ export default function SettingsPage() {
   async function handleCancelSubscription() {
     setCanceling(true)
     try {
-      const res = await fetch('/api/stripe/cancel-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stripeSubscriptionId: profile?.stripeSubscriptionId }),
-      })
+      const res = await postAuthed('/api/stripe/cancel-subscription', { stripeSubscriptionId: profile?.stripeSubscriptionId })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
 
@@ -529,15 +522,11 @@ export default function SettingsPage() {
   async function handleReactivateSubscription() {
     setReactivating(true)
     try {
-      const res = await fetch('/api/stripe/reactivate-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const res = await postAuthed('/api/stripe/reactivate-subscription', {
           stripeSubscriptionId: profile?.stripeSubscriptionId,
           stripeCustomerId:     profile?.stripeCustomerId,
           plan:                 profile?.subscriptionPlan || 'monthly',
-        }),
-      })
+        })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
 

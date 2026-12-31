@@ -14,6 +14,7 @@ import { deleteAllClientSchedules } from '@/lib/db'
 import { formatCents, grossUpForFees, calcApplicationFee, isFeeCapped } from '@/lib/fee'
 import { badgePackageType } from '@/lib/clientBadge'
 import { buildInvoiceSms } from '@/lib/invoiceSms'
+import { postAuthed } from '@/lib/postAuthed'
 import { validatePhone, formatPhone } from '@/lib/phone'
 import PhoneInput from '@/components/ui/PhoneInput'
 import {
@@ -362,10 +363,7 @@ export default function CalendarPage() {
       if (data.smsRequested && stash.clientPhone && data.paymentUrl) {
         try {
           const smsBody = buildInvoiceSms({ client: { name: stash.clientName }, contractor: profile, totalCents: data.amount ?? stash.totalCents, paymentUrl: data.paymentUrl, lang })
-          await fetch('/api/twilio/send', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ clientPhone: stash.clientPhone, message: smsBody, gardenerUid: user.uid }),
-          })
+          await postAuthed('/api/twilio/send', { clientPhone: stash.clientPhone, message: smsBody, gardenerUid: user.uid }, { timeoutMs: 15000 })
         } catch (e) { console.error('Resume SMS failed (non-fatal):', e) }
       }
       toast.success(lang === 'es' ? 'Factura enviada ✓' : 'Invoice sent ✓')
@@ -701,10 +699,7 @@ export default function CalendarPage() {
           lang,
         })
         try {
-          const smsRes = await fetch('/api/twilio/send', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ clientPhone, message: smsBody, gardenerUid: user?.uid }),
-          })
+          const smsRes = await postAuthed('/api/twilio/send', { clientPhone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
           smsSent = smsRes.ok
         } catch (err) { console.error('Invoice SMS failed (non-fatal):', err) }
       }
@@ -968,11 +963,7 @@ export default function CalendarPage() {
           lang,
         })
         try {
-          const smsRes = await fetch('/api/twilio/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ clientPhone: walkInInvoiceTarget.clientPhone, message: smsBody, gardenerUid: user?.uid }),
-          })
+          const smsRes = await postAuthed('/api/twilio/send', { clientPhone: walkInInvoiceTarget.clientPhone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
           smsSent = smsRes.ok
         } catch (err) { console.error('Walk-in SMS failed (non-fatal):', err) }
       }
@@ -1113,13 +1104,10 @@ export default function CalendarPage() {
             clientLang,
           })
           try {
-            const res = await fetch('/api/twilio/send', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
+            const res = await postAuthed('/api/twilio/send', {
                 clientPhone: phone, message, language: clientLang,
                 gardenerUid: user?.uid, scheduleId: j.id, clientId: j.clientId || null,
-              }),
-            })
+              }, { timeoutMs: 15000 })
             if (res.ok) texted++; else skipped++
           } catch { skipped++ }
         }))

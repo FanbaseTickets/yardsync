@@ -17,6 +17,14 @@ Context: two fraudulent Connect signups in Aug 2026, both rejected in Stripe on 
 - [x] Verified on Preview: `shared_bank` on two accounts, real alerts, Release + Keep held
 - [ ] Check live-mode Instant Payouts settings for connected accounts in Stripe (in test mode, a held account has no payout button)
 
+## API route hardening (2026-12-31)
+
+- [x] SMS send, AI draft and subscription routes require a signed-in caller and act only on that caller's own account
+- [x] Removed two unused Stripe routes (`payment-method`, `setup-intent`)
+- [x] 15s timeout on calendar SMS sends (#26 follow-up; `SmsContent.js` still has none)
+- [ ] Daily SMS cap per contractor (Jay to pick the number)
+- [ ] Strict Twilio signature check on `twilio/inbound` and `twilio/status-callback`
+
 ## TIER 1 — Pre-launch polish (finish before scaling outreach)
 
 | # | Item | Status |

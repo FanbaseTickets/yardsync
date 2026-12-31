@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getDocument, setDocument } from '@/lib/firestoreRest'
 import { getBaseUrl } from '@/lib/baseUrl'
+import { verifyCallerUid } from '@/lib/crew'
+import { isConnectBlocked } from '@/lib/connectAuth'
 
 const TWILIO_SID     = process.env.TWILIO_ACCOUNT_SID
 const TWILIO_TOKEN   = process.env.TWILIO_AUTH_TOKEN
@@ -8,7 +10,18 @@ const TWILIO_MSG_SVC = process.env.TWILIO_MESSAGING_SERVICE_SID
 
 export async function POST(request) {
   try {
-    const { scheduleId, clientId, clientPhone, message, language, gardenerUid, business } = await request.json()
+    const caller = await verifyCallerUid(request)
+    if (!caller) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const callerDoc = await getDocument('users', caller.uid)
+    if (!callerDoc?.data) {
+      return NextResponse.json({ error: 'Account is not ready yet, please try again' }, { status: 503 })
+    }
+    if (isConnectBlocked(callerDoc.data)) {
+      return NextResponse.json({ error: 'Could not send message' }, { status: 403 })
+    }
+    const gardenerUid = caller.uid
+
+    const { scheduleId, clientId, clientPhone, message, language, business } = await request.json()
 
     if (!TWILIO_SID || !TWILIO_TOKEN || !TWILIO_MSG_SVC) {
       return NextResponse.json(
