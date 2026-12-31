@@ -12,6 +12,7 @@ import { formatCents, grossUpForFees, calcApplicationFee, isFeeCapped } from '@/
 import { badgePackageType } from '@/lib/clientBadge'
 import { PROPERTY_TYPES, propertyLabel } from '@/lib/propertyType'
 import { buildInvoiceSms } from '@/lib/invoiceSms'
+import { postAuthed } from '@/lib/postAuthed'
 import { validatePhone } from '@/lib/phone'
 import { Phone, MapPin, Mail, CalendarDays, DollarSign, Pencil, FileText, CheckCircle2, RefreshCw, Clock, ShieldAlert, Sparkles, X } from 'lucide-react'
 import PhoneInput from '@/components/ui/PhoneInput'
@@ -446,15 +447,7 @@ async function handleSendInvoice(channels = 'both', opts = {}) {
         // Timeout so a stalled Twilio call can NEVER hang the modal — the invoice
         // doc is already persisted above, so on timeout we just fall through to
         // the "Invoice created — couldn't text the link" toast + close + refresh.
-        const ctrl = new AbortController()
-        const timer = setTimeout(() => ctrl.abort(), 15000)
-        const smsRes = await fetch('/api/twilio/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ clientPhone: client.phone, message: smsBody, gardenerUid: user?.uid }),
-          signal: ctrl.signal,
-        })
-        clearTimeout(timer)
+        const smsRes = await postAuthed('/api/twilio/send', { clientPhone: client.phone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
         smsSent = smsRes.ok
       } catch (err) {
         console.error('Invoice SMS failed/timed out (non-fatal):', err)

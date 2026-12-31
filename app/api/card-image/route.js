@@ -17,6 +17,9 @@ const ALLOWED_HOSTS = new Set([
   'storage.googleapis.com',
 ])
 
+// Raster only. An SVG served from our own origin can run script on it.
+const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'])
+
 export async function GET(request) {
   const target = new URL(request.url).searchParams.get('url')
   if (!target) return NextResponse.json({ error: 'Missing url' }, { status: 400 })
@@ -30,12 +33,12 @@ export async function GET(request) {
   try {
     const res = await fetch(u.toString())
     if (!res.ok) return NextResponse.json({ error: `Upstream ${res.status}` }, { status: 502 })
-    const ct = res.headers.get('content-type') || 'image/png'
-    if (!ct.startsWith('image/')) return NextResponse.json({ error: 'Not an image' }, { status: 415 })
+    const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    if (!ALLOWED_TYPES.has(ct)) return NextResponse.json({ error: 'Not an image' }, { status: 415 })
     const buf = await res.arrayBuffer()
     return new NextResponse(buf, {
       status: 200,
-      headers: { 'Content-Type': ct, 'Cache-Control': 'public, max-age=3600' },
+      headers: { 'Content-Type': ct, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
     })
   } catch {
     return NextResponse.json({ error: 'Fetch failed' }, { status: 502 })

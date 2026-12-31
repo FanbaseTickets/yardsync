@@ -9,6 +9,7 @@ import AppShell from '@/components/layout/AppShell'
 import { StatCard, Card, Badge, Button, Skeleton } from '@/components/ui'
 import { getClients, getTodaySchedules, getInvoices, getServices, getSchedules, updateSchedule, saveGardenerProfile } from '@/lib/db'
 import { formatCents } from '@/lib/fee'
+import { postAuthed } from '@/lib/postAuthed'
 import { badgePackageType } from '@/lib/clientBadge'
 import { isVerifiedBusiness } from '@/lib/verifiedBadge'
 import VerifiedBadge from '@/components/VerifiedBadge'
@@ -115,11 +116,7 @@ export default function DashboardPage() {
   async function handleReactivate() {
     setReactivating(true)
     try {
-      const res = await fetch('/api/stripe/reactivate-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stripeSubscriptionId: profile?.stripeSubscriptionId }),
-      })
+      const res = await postAuthed('/api/stripe/reactivate-subscription', { stripeSubscriptionId: profile?.stripeSubscriptionId })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
       await saveGardenerProfile(user.uid, {

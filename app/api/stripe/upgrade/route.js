@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { authorizeBillingCaller, ownsSubscription } from '@/lib/billingAuth'
 import { syncCrewSeats } from '@/lib/crewBilling'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-02-25.clover' })
@@ -7,7 +8,10 @@ const SEAT_PRICE = process.env.STRIPE_PRICE_CREW_SEAT
 
 export async function POST(request) {
   try {
-    const { stripeSubscriptionId, gardenerUid } = await request.json()
+    const auth = await authorizeBillingCaller(request)
+    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status })
+    const { stripeSubscriptionId } = auth.user
+    const gardenerUid = auth.caller.uid
 
     console.log('Upgrade request:', { stripeSubscriptionId, gardenerUid })
 
@@ -17,6 +21,10 @@ export async function POST(request) {
 
     // Retrieve current subscription to get the item ID
     const subscription = await stripe.subscriptions.retrieve(stripeSubscriptionId)
+
+    if (!(await ownsSubscription(stripe, subscription, auth.caller))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     if (!subscription || subscription.status !== 'active') {
       return NextResponse.json({ error: 'Subscription not active' }, { status: 400 })
@@ -47,7 +55,7 @@ export async function POST(request) {
     })
 
     // Reconcile seats onto a dedicated monthly sub for the now-annual base.
-    if (gardenerUid) { try { await syncCrewSeats(gardenerUid) } catch (e) { console.error('[upgrade] seat reconcile failed (non-fatal):', e.message) } }
+    try { await syncCrewSeats(gardenerUid) } catch (e) { console.error('[upgrade] seat reconcile failed (non-fatal):', e.message) }
 
     return NextResponse.json({
       success: true,
