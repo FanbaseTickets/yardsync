@@ -7,6 +7,7 @@ import { getBaseUrl } from '@/lib/baseUrl'
 import { sendPush } from '@/lib/push'
 import { syncCrewSeats } from '@/lib/crewBilling'
 import { sendAdminAlert, ADMIN_DASHBOARD_URL } from '@/lib/adminAlert'
+import { checkAccountRisk } from '@/lib/riskFlags'
 
 const SEAT_PRICE = process.env.STRIPE_PRICE_CREW_SEAT
 
@@ -506,6 +507,10 @@ export async function POST(request) {
           updatedAt:                         new Date().toISOString(),
         })
         console.log(`account.updated persisted for ${userDoc.id} — currently_due: ${reqs.currently_due?.length || 0}, past_due: ${reqs.past_due?.length || 0}`)
+
+        try {
+          await checkAccountRisk({ stripe, account, uid: userDoc.id, user: userDoc.data, request })
+        } catch (e) { console.error('[webhook] risk check failed (non-fatal):', e.message) }
         break
       }
 
