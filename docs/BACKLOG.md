@@ -12,8 +12,8 @@ Context: two fraudulent Connect signups in Aug 2026, both rejected in Stripe on 
 - [x] Risk flags: `name_mismatch`, `stripe_rejected`, `stripe_review` (webhook), `no_activity_onboarded` (daily, inside `/api/cron/health`)
 - [x] Signup honeypot (`honeypot` blocks Connect; `too_fast` is shown for review only)
 - [x] Terms section 5 payout-hold clause (pending legal review); neutral screen for rejected accounts
-- [x] `shared_bank` flag: verified on dev; inactive in prod until the rules below are deployed
-- [ ] Deploy the matching Firestore rules to prod after the fraud-hardening PR is live (already on dev; text is in the local memory note)
+- [x] `shared_bank` flag: verified on dev; rules live in prod
+- [x] Matching Firestore rules deployed to dev and prod (2026-12-31)
 - [x] Verified on Preview: `shared_bank` on two accounts, real alerts, Release + Keep held
 - [ ] Check live-mode Instant Payouts settings for connected accounts in Stripe (in test mode, a held account has no payout button)
 

@@ -571,7 +571,7 @@ Two outside signups in Aug 2026 finished Connect onboarding with no real use; Ja
 - **Payout hold:** new Express accounts are created with payout interval `manual`. `payouts_enabled` stays true, so the Verified badge is unaffected. Released via `/api/admin/payout-hold`.
 - **Risk flags** in `lib/riskFlags.js`, sticky, review-only. `name_mismatch` retrieves the account from the API: the `account.updated` payload leaves out the person's name for Express accounts.
 - **Admin alerts** go through `lib/adminAlert.js` (SMS + email).
-- **`firestoreRest` is a normal Firebase user, not an admin SDK.** Any new collection needs a rule or the server gets a 403. `bankFingerprints` (for `shared_bank`) has one on dev; prod gets it after the PR is live.
+- **`firestoreRest` is a normal Firebase user, not an admin SDK.** Any new collection needs a rule or the server gets a 403. `bankFingerprints` (for `shared_bank`) has one, on dev and prod.
 
 ## 10. Deployment Breakers (Historical)
 
