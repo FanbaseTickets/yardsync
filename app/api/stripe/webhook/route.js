@@ -6,6 +6,7 @@ import { getSubscriptionPeriodEndISO } from '@/lib/stripeHelpers'
 import { getBaseUrl } from '@/lib/baseUrl'
 import { sendPush } from '@/lib/push'
 import { syncCrewSeats } from '@/lib/crewBilling'
+import { sendAdminAlert, ADMIN_DASHBOARD_URL } from '@/lib/adminAlert'
 
 const SEAT_PRICE = process.env.STRIPE_PRICE_CREW_SEAT
 
@@ -739,6 +740,26 @@ export async function POST(request) {
               }
             }
           } catch (e) { console.error('[webhook] firstPaidInvoiceId stamp failed (non-fatal):', e.message) }
+
+          // ── First payment on an account whose payouts are on hold ──
+          // This is when the contractor starts waiting on a review. Alert once.
+          try {
+            const heldUid = invDoc.data.gardenerUid
+            const h       = heldUid ? (await getDocument('users', heldUid))?.data : null
+            if (h?.payoutHold?.status === 'held' && !h.payoutHold.firstPaymentAlertAt) {
+              await updateDocument('users', heldUid, {
+                payoutHold: { ...h.payoutHold, firstPaymentAlertAt: new Date().toISOString() },
+              })
+              const flags = [...(h.riskFlags || []), ...(h.signupFlags || [])]
+              await sendAdminAlert({
+                subject: `First payment on held account: ${h.businessName || h.name || heldUid}`,
+                message: `First payment on held account ${h.businessName || h.name || heldUid} (${h.email || 'no email'}), $${(amountCents / 100).toFixed(2)}. Risk flags: ${flags.join(', ') || 'none'}. Review: ${ADMIN_DASHBOARD_URL}`,
+                ctx: 'payout_hold_admin',
+                gardenerUid: heldUid,
+                request,
+              })
+            }
+          } catch (e) { console.error('[webhook] held-account payment alert failed (non-fatal):', e.message) }
         } else {
           console.log('No invoice found for PaymentIntent:', pi.id)
         }

@@ -46,16 +46,21 @@ export async function POST(req) {
           transfers:     { requested: true },
           card_payments: { requested: true },
         },
+        // New accounts can take payments, but nothing pays out until the hold is
+        // released from the admin dashboard (/api/admin/payout-hold).
+        settings: { payouts: { schedule: { interval: 'manual' } } },
         metadata: { firebaseUid: uid },
       }, { idempotencyKey: `connect_account_${uid}_${Math.floor(Date.now() / 600000)}` })
       accountId = account.id
 
       // Written here, not by the client, so the account is never orphaned if the
       // browser closes between the two calls.
+      const now = new Date().toISOString()
       await updateDocument('users', uid, {
         stripeAccountId:     accountId,
         stripeAccountStatus: 'pending',
-        updatedAt:           new Date().toISOString(),
+        payoutHold:          { status: 'held', since: now, reason: 'new_account' },
+        updatedAt:           now,
       })
     }
 
