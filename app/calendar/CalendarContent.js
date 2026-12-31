@@ -15,6 +15,7 @@ import { formatCents, grossUpForFees, calcApplicationFee, isFeeCapped } from '@/
 import { badgePackageType } from '@/lib/clientBadge'
 import { buildInvoiceSms } from '@/lib/invoiceSms'
 import { postAuthed } from '@/lib/postAuthed'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 import { validatePhone, formatPhone } from '@/lib/phone'
 import PhoneInput from '@/components/ui/PhoneInput'
 import {
@@ -363,7 +364,8 @@ export default function CalendarPage() {
       if (data.smsRequested && stash.clientPhone && data.paymentUrl) {
         try {
           const smsBody = buildInvoiceSms({ client: { name: stash.clientName }, contractor: profile, totalCents: data.amount ?? stash.totalCents, paymentUrl: data.paymentUrl, lang })
-          await postAuthed('/api/twilio/send', { clientPhone: stash.clientPhone, message: smsBody, gardenerUid: user.uid }, { timeoutMs: 15000 })
+          const smsRes = await postAuthed('/api/twilio/send', { clientPhone: stash.clientPhone, message: smsBody, gardenerUid: user.uid }, { timeoutMs: 15000 })
+          if (smsRes.status === 429) toast.error(smsLimitMessage(await smsRes.json(), lang), { duration: 7000 })
         } catch (e) { console.error('Resume SMS failed (non-fatal):', e) }
       }
       toast.success(lang === 'es' ? 'Factura enviada ✓' : 'Invoice sent ✓')
@@ -701,6 +703,7 @@ export default function CalendarPage() {
         try {
           const smsRes = await postAuthed('/api/twilio/send', { clientPhone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
           smsSent = smsRes.ok
+          if (smsRes.status === 429) toast.error(smsLimitMessage(await smsRes.json(), lang), { duration: 7000 })
         } catch (err) { console.error('Invoice SMS failed (non-fatal):', err) }
       }
       const parts = []
@@ -965,6 +968,7 @@ export default function CalendarPage() {
         try {
           const smsRes = await postAuthed('/api/twilio/send', { clientPhone: walkInInvoiceTarget.clientPhone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
           smsSent = smsRes.ok
+          if (smsRes.status === 429) toast.error(smsLimitMessage(await smsRes.json(), lang), { duration: 7000 })
         } catch (err) { console.error('Walk-in SMS failed (non-fatal):', err) }
       }
       const parts = []
@@ -1086,7 +1090,7 @@ export default function CalendarPage() {
 
       // 2) Optionally notify each client by SMS (A2P path appends STOP). Only
       //    clients with a valid phone are texted; the rest are skipped.
-      let texted = 0, skipped = 0
+      let texted = 0, skipped = 0, limited = null
       if (rescheduleNotify) {
         await Promise.all(jobs.map(async (j) => {
           const c     = clientMap[j.clientId]
@@ -1109,6 +1113,7 @@ export default function CalendarPage() {
                 gardenerUid: user?.uid, scheduleId: j.id, clientId: j.clientId || null,
               }, { timeoutMs: 15000 })
             if (res.ok) texted++; else skipped++
+            if (res.status === 429) limited = await res.json()
           } catch { skipped++ }
         }))
       }
@@ -1120,6 +1125,7 @@ export default function CalendarPage() {
       } else {
         toast.success(lang === 'es' ? 'Reprogramado ✓' : 'Rescheduled ✓')
       }
+      if (limited) toast.error(smsLimitMessage(limited, lang), { duration: 7000 })
       closeReschedule()
       loadData()
     } catch {

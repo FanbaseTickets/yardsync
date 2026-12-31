@@ -3,6 +3,7 @@ import { getDocument, setDocument } from '@/lib/firestoreRest'
 import { getBaseUrl } from '@/lib/baseUrl'
 import { verifyCallerUid } from '@/lib/crew'
 import { isConnectBlocked } from '@/lib/connectAuth'
+import { reserveSms } from '@/lib/smsLimit'
 
 const TWILIO_SID     = process.env.TWILIO_ACCOUNT_SID
 const TWILIO_TOKEN   = process.env.TWILIO_AUTH_TOKEN
@@ -117,6 +118,11 @@ export async function POST(request) {
       StatusCallback:       statusCallback,
     })
 
+    const limited = await reserveSms(caller, request)
+    if (limited) {
+      return NextResponse.json({ error: 'Daily text limit reached', code: 'sms_limit', ...limited }, { status: 429 })
+    }
+
     const twilioRes = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Messages.json`,
       {
@@ -131,7 +137,7 @@ export async function POST(request) {
 
     const twilioData = await twilioRes.json()
 
-    if (twilioData.status === 'failed' || twilioData.error_code) {
+    if (!twilioRes.ok || twilioData.status === 'failed' || twilioData.error_code) {
       console.error('Twilio error:', twilioData)
       throw new Error(twilioData.message || 'Twilio send failed')
     }

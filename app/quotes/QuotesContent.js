@@ -10,6 +10,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { Button, Input, Select, Modal, EmptyState, Skeleton } from '@/components/ui'
 import { getClients, getServices } from '@/lib/db'
 import { formatCents, grossUpForFees } from '@/lib/fee'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 import { FileText, Plus, Trash2, Copy, ExternalLink, CalendarDays } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -157,7 +158,12 @@ export default function QuotesContent() {
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || (es ? 'No se pudo enviar' : 'Could not send')); setSending(false); return }
       try { await navigator.clipboard.writeText(data.quoteUrl) } catch {}
-      toast.success(es ? 'Cotización enviada · enlace copiado' : 'Quote sent · link copied')
+      if (data.smsLimited && !data.emailNotified) {
+        toast.success(es ? 'Cotización guardada · enlace copiado' : 'Quote saved · link copied')
+      } else {
+        toast.success(es ? 'Cotización enviada · enlace copiado' : 'Quote sent · link copied')
+      }
+      if (data.smsLimited) toast.error(smsLimitMessage(data.smsLimited, lang), { duration: 7000 })
       setShowBuilder(false); resetBuilder(); loadAll()
     } catch { toast.error(es ? 'Algo salió mal' : 'Something went wrong') }
     finally { setSending(false) }
@@ -181,7 +187,8 @@ export default function QuotesContent() {
         if (data.code === 'cannot_collect') { toast.error(es ? 'Termina la configuración de pagos primero' : 'Finish payment setup first'); setBilling(null); return }
         toast.error(data.error || (es ? 'No se pudo facturar' : 'Could not bill')); setBilling(null); return
       }
-      toast.success(es ? 'Enlace de saldo enviado al cliente' : 'Balance link sent to client')
+      if (!data.smsLimited || q.recipientEmail) toast.success(es ? 'Enlace de saldo enviado al cliente' : 'Balance link sent to client')
+      if (data.smsLimited) toast.error(smsLimitMessage(data.smsLimited, lang), { duration: 7000 })
       loadAll()
     } catch { toast.error(es ? 'Algo salió mal' : 'Something went wrong') }
     finally { setBilling(null) }

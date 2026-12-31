@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createDocument, getDocument } from '@/lib/firestoreRest'
 import { verifyCallerUid, ensureBusiness } from '@/lib/crew'
 import { getBaseUrl } from '@/lib/baseUrl'
-import { sendSms } from '@/lib/sms'
+import { sendLimitedSms } from '@/lib/smsLimit'
 import { sendClientEmail } from '@/lib/email'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -54,12 +54,13 @@ export async function POST(req) {
 
     // Invite send (non-fatal). Crew invites are relationship messages; STOP kept
     // for A2P consistency since this goes through the Messaging Service.
+    let smsLimited = null
     try {
       if (phone) {
         const body = es
           ? `${cleanName}, ${biz_} te invitó a unirte a su equipo en YardSync. Acepta aquí: ${link}. Responde STOP para cancelar. – YardSync`
           : `${cleanName}, ${biz_} invited you to join their crew on YardSync. Accept here: ${link}. Reply STOP to opt out. – YardSync`
-        await sendSms({ to: phone, body, context: 'crew_invite', refIds: { gardenerUid: caller.uid, inviteId } })
+        ;({ limited: smsLimited } = await sendLimitedSms(caller, req, { to: phone, body, context: 'crew_invite', refIds: { gardenerUid: caller.uid, inviteId } }))
       }
       if (email) {
         await sendClientEmail({
@@ -72,7 +73,7 @@ export async function POST(req) {
       }
     } catch (e) { console.error('[crew] invite send failed (non-fatal):', e.message) }
 
-    return NextResponse.json({ ok: true, inviteId })
+    return NextResponse.json({ ok: true, inviteId, smsLimited })
   } catch (err) {
     console.error('[crew] invite failed:', err.message)
     return NextResponse.json({ error: 'Could not send the invite — please try again', code: 'invite_failed' }, { status: 500 })

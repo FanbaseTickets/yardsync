@@ -13,6 +13,7 @@ import { badgePackageType } from '@/lib/clientBadge'
 import { PROPERTY_TYPES, propertyLabel } from '@/lib/propertyType'
 import { buildInvoiceSms } from '@/lib/invoiceSms'
 import { postAuthed } from '@/lib/postAuthed'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 import { validatePhone } from '@/lib/phone'
 import { Phone, MapPin, Mail, CalendarDays, DollarSign, Pencil, FileText, CheckCircle2, RefreshCw, Clock, ShieldAlert, Sparkles, X } from 'lucide-react'
 import PhoneInput from '@/components/ui/PhoneInput'
@@ -449,6 +450,7 @@ async function handleSendInvoice(channels = 'both', opts = {}) {
         // the "Invoice created — couldn't text the link" toast + close + refresh.
         const smsRes = await postAuthed('/api/twilio/send', { clientPhone: client.phone, message: smsBody, gardenerUid: user?.uid }, { timeoutMs: 15000 })
         smsSent = smsRes.ok
+        if (smsRes.status === 429) toast.error(smsLimitMessage(await smsRes.json(), lang), { duration: 7000 })
       } catch (err) {
         console.error('Invoice SMS failed/timed out (non-fatal):', err)
       }
