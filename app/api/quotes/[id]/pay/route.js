@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import { getDocument, updateDocument, createDocument, queryCollection } from '@/lib/firestoreRest'
 import { getBaseUrl } from '@/lib/baseUrl'
 import { calcApplicationFee } from '@/lib/fee'
-import { sendSms } from '@/lib/sms'
+import { sendLimitedSms } from '@/lib/smsLimit'
 import { sendClientEmail } from '@/lib/email'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-02-25.clover' })
@@ -118,6 +118,7 @@ export async function POST(req, { params }) {
     }
 
     // Optional: text/email the client the pay link (contractor "Bill balance").
+    let smsLimited = null
     if (notify === true) {
       const dollars = `$${(amount / 100).toFixed(2)}`
       try {
@@ -125,7 +126,7 @@ export async function POST(req, { params }) {
           const body = lang === 'es'
             ? `${biz}: tu saldo de ${dollars} está listo para pagar: ${payUrl}. Responde STOP para cancelar. – YardSync`
             : `${biz}: your ${dollars} balance is ready to pay: ${payUrl}. Reply STOP to opt out. – YardSync`
-          await sendSms({ to: q.recipientPhone, body, context: 'quote_balance', refIds: { gardenerUid: q.gardenerUid, quoteId: id } })
+          ({ limited: smsLimited } = await sendLimitedSms({ uid: q.gardenerUid }, req, { to: q.recipientPhone, body, context: 'quote_balance', refIds: { gardenerUid: q.gardenerUid, quoteId: id } }))
         }
         if (q.recipientEmail) {
           await sendClientEmail({
@@ -139,7 +140,7 @@ export async function POST(req, { params }) {
       } catch (e) { console.error('[quotes] pay notify failed (non-fatal):', e.message) }
     }
 
-    return NextResponse.json({ payUrl, amountCents: amount, piId })
+    return NextResponse.json({ payUrl, amountCents: amount, piId, smsLimited })
   } catch (err) {
     console.error('[quotes] pay failed:', err.message)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

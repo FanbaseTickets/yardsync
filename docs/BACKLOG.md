@@ -24,7 +24,7 @@ Context: two fraudulent Connect signups in Aug 2026, both rejected in Stripe on 
 - [x] 15s timeout on calendar SMS sends (#26 follow-up; `SmsContent.js` still has none)
 - [x] Calendar events readable by exact id only (rules live on dev and prod)
 - [ ] Scope calendar event writes to the owning contractor (needs `gardenerUid` on the event)
-- [ ] Daily SMS cap per contractor (proposed: 100/day + admin alert; Jay to confirm)
+- [x] Daily text limit per contractor (`lib/smsLimit.js`): 20 without a paid plan, 100 with one (checked with Stripe), one admin alert per day when hit. Covers app sends, quotes, balance links and crew invites; not cron or system texts
 - [ ] Strict Twilio signature check on `twilio/inbound` and `twilio/status-callback`
 
 ## TIER 1 — Pre-launch polish (finish before scaling outreach)

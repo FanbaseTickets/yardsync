@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { Sparkles, Send, Copy, Check } from 'lucide-react'
 import { Card, Button, Input } from '@/components/ui'
 import { postAuthed } from '@/lib/postAuthed'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 
 function tomorrowYmd() {
   const d = new Date()
@@ -147,7 +148,7 @@ export default function AiReminderDrafter({ client, contractorName, businessName
           gardenerUid,
         })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data?.error || 'SMS failed')
+      if (!res.ok) throw new Error(res.status === 429 ? smsLimitMessage(data, lang) : data?.error || 'SMS failed')
       toast.success(`${t.smsSent} ✓`)
       setDraft('')
       // Tell the parent the send completed so it can refresh profile state

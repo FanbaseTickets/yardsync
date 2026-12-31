@@ -14,6 +14,7 @@ import { MessageSquare, CheckCircle2, Clock, Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { normalizeEsTemplate } from '@/lib/smsTemplate'
 import { postAuthed } from '@/lib/postAuthed'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 
 import { fmt as format } from '@/lib/date'
 import { formatDateLocalized, formatDateForSMS } from '@/lib/i18n'
@@ -168,7 +169,7 @@ async function loadData() {
       const res = await postAuthed('/api/twilio/send', smsPayload)
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || 'SMS failed')
+        throw new Error(res.status === 429 ? smsLimitMessage(data, lang) : data.error || 'SMS failed')
       }
       const data = await res.json()
       // Save SMS status — don't let Firestore errors mask a successful SMS send

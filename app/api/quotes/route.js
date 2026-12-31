@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createDocument, getDocument, updateDocument, listCollection } from '@/lib/firestoreRest'
 import { sendClientEmail } from '@/lib/email'
-import { sendSms } from '@/lib/sms'
+import { sendLimitedSms } from '@/lib/smsLimit'
 import { buildQuoteSms } from '@/lib/quoteSms'
 import { getBaseUrl } from '@/lib/baseUrl'
 import { grossUpForFees } from '@/lib/fee'
@@ -202,7 +202,7 @@ export async function POST(req) {
     // and visible/resend-able in the contractor's Quotes list).
     let smsResult = { skipped: true }, emailNotified = false
     if ((ch === 'sms' || ch === 'both') && recipient.phone) {
-      smsResult = await sendSms({
+      smsResult = await sendLimitedSms({ uid: gardenerUid }, req, {
         to:   recipient.phone,
         body: buildQuoteSms({ contractor: { businessName: contractorName }, recipientName: recipient.name, totalCents, quoteUrl, lang: language }),
         context: 'quote',
@@ -215,7 +215,7 @@ export async function POST(req) {
       emailNotified = true
     }
 
-    return NextResponse.json({ quoteId, quoteUrl, totalCents, validUntil, emailNotified, smsOk: !!smsResult.ok, smsSkipped: !!smsResult.skipped })
+    return NextResponse.json({ quoteId, quoteUrl, totalCents, validUntil, emailNotified, smsOk: !!smsResult.ok, smsSkipped: !!smsResult.skipped, smsLimited: smsResult.limited || null })
   } catch (err) {
     // Log the raw cause server-side; never leak Firestore/Stripe internals to
     // the contractor's toast.

@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLang } from '@/context/LangContext'
 import { getTeamMemberships, getMyCrews, getSchedules } from '@/lib/db'
 import { formatCents } from '@/lib/fee'
+import { smsLimitMessage } from '@/lib/smsLimitMessage'
 import { Button, Input } from '@/components/ui'
 
 const SEAT_PRICE_CENTS = 1500   // $15/seat/mo (display; billed via STRIPE_PRICE_CREW_SEAT)
@@ -93,7 +94,12 @@ export default function TeamPanel() {
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || (es ? 'No se pudo invitar' : 'Could not invite')); setInviting(false); return }
-      toast.success(es ? 'Invitación enviada ✓' : 'Invite sent ✓')
+      if (data.smsLimited && !form.email.trim()) {
+        toast.success(es ? 'Invitación creada' : 'Invite created')
+      } else {
+        toast.success(es ? 'Invitación enviada ✓' : 'Invite sent ✓')
+      }
+      if (data.smsLimited) toast.error(smsLimitMessage(data.smsLimited, lang), { duration: 7000 })
       setForm({ name: '', phone: '', email: '' })
       load()
     } catch { toast.error(es ? 'Algo salió mal' : 'Something went wrong') }
