@@ -22,7 +22,9 @@ Context: two fraudulent Connect signups in Aug 2026, both rejected in Stripe on 
 - [x] SMS send, AI draft and subscription routes require a signed-in caller and act only on that caller's own account
 - [x] Removed two unused Stripe routes (`payment-method`, `setup-intent`)
 - [x] 15s timeout on calendar SMS sends (#26 follow-up; `SmsContent.js` still has none)
-- [ ] Daily SMS cap per contractor (Jay to pick the number)
+- [x] Calendar events readable by exact id only (rules live on dev and prod)
+- [ ] Scope calendar event writes to the owning contractor (needs `gardenerUid` on the event)
+- [ ] Daily SMS cap per contractor (proposed: 100/day + admin alert; Jay to confirm)
 - [ ] Strict Twilio signature check on `twilio/inbound` and `twilio/status-callback`
 
 ## TIER 1 — Pre-launch polish (finish before scaling outreach)
